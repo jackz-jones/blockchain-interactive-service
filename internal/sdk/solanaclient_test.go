@@ -9,10 +9,15 @@ import (
 
 	"github.com/gagliardetto/solana-go"
 	"github.com/gagliardetto/solana-go/rpc"
-	"github.com/jackz-jones/blockchain-interactive-service/internal/config"
 	pb "github.com/jackz-jones/blockchain-interactive-service/pb"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+)
+
+// 测试 fixture 常量
+const (
+	testSolanaDevnetURL = "https://docs-demo.solana-devnet.quiknode.pro/"
+	testSolanaFaucetKey = "5MaiiCavjCmn9Hs1o3eznqDEhRwxo7pXiAYez7keQUviUkauRiTMD8DrESdrNjN8zd9mTmVhRvBJeg5vhyvgrAhG" //nolint:lll // 测试私钥字面量不可拆
 )
 
 func TestBase58(t *testing.T) {
@@ -28,17 +33,16 @@ func TestBase58(t *testing.T) {
 
 // getTestSolanaConf 返回用于测试的 Solana 配置，使用 QuickNode 公共 Devnet 节点
 // 注意：官方的 api.devnet.solana.com 可能无法访问，这里使用 QuickNode 提供的公共 Devnet 节点
-func getTestSolanaConf() config.SolanaConf {
-	return config.SolanaConf{
-		RpcUrl: "https://docs-demo.solana-devnet.quiknode.pro/",
-		WsUrl:  "wss://docs-demo.solana-devnet.quiknode.pro/",
+func getTestSolanaConf() SolanaConf {
+	return SolanaConf{
+		RpcUrl: testSolanaDevnetURL,
 
 		// 对应 Solana 地址：5pVyoAeURQHNMVU7DmfMHvCDNmTEYXWfEwc136GYhTKG，开发网公开的一个地址，账户余额管够
-		PrivateKey: "5MaiiCavjCmn9Hs1o3eznqDEhRwxo7pXiAYez7keQUviUkauRiTMD8DrESdrNjN8zd9mTmVhRvBJeg5vhyvgrAhG",
+		PrivateKey: testSolanaFaucetKey,
 
 		// 对应 Solana 地址：HVMZrfwBwH5aUm8kzXTPkF1kFcd2yZxwRNBU3HmqCBgv，phantom 钱包的地址，可以去水龙头充值：https://faucet.solana.com
 		//PrivateKey:      "2qsn2gEhmBk97rE2SsywnSrnXeyu1WZWd1RA5t8P1ERhVY3QJuEkPQoLzjxgvwZ9nX1nQjtnW6U7XZUaZB9rmer",
-		CommitmentLevel: "confirmed",
+		CommitmentLevel: confirmedStr,
 		SkipPreflight:   false,
 		MaxRetries:      3,
 	}
@@ -48,7 +52,7 @@ func getTestSolanaConf() config.SolanaConf {
 func TestNewSolanaClient(t *testing.T) {
 	tests := []struct {
 		name        string
-		solanaConf  config.SolanaConf
+		solanaConf  SolanaConf
 		expectError bool
 	}{
 		{
@@ -58,11 +62,10 @@ func TestNewSolanaClient(t *testing.T) {
 		},
 		{
 			name: "invalid private key",
-			solanaConf: config.SolanaConf{
-				RpcUrl:          "https://docs-demo.solana-devnet.quiknode.pro/",
-				WsUrl:           "wss://docs-demo.solana-devnet.quiknode.pro/",
+			solanaConf: SolanaConf{
+				RpcUrl:          testSolanaDevnetURL,
 				PrivateKey:      "invalid_private_key",
-				CommitmentLevel: "confirmed",
+				CommitmentLevel: confirmedStr,
 				SkipPreflight:   false,
 				MaxRetries:      3,
 			},
@@ -70,11 +73,10 @@ func TestNewSolanaClient(t *testing.T) {
 		},
 		{
 			name: "empty rpc url",
-			solanaConf: config.SolanaConf{
+			solanaConf: SolanaConf{
 				RpcUrl:          "",
-				WsUrl:           "wss://docs-demo.solana-devnet.quiknode.pro/",
-				PrivateKey:      "5MaiiCavjCmn9Hs1o3eznqDEhRwxo7pXiAYez7keQUviUkauRiTMD8DrESdrNjN8zd9mTmVhRvBJeg5vhyvgrAhG",
-				CommitmentLevel: "confirmed",
+				PrivateKey:      testSolanaFaucetKey,
+				CommitmentLevel: confirmedStr,
 				SkipPreflight:   false,
 				MaxRetries:      3,
 			},
@@ -82,10 +84,9 @@ func TestNewSolanaClient(t *testing.T) {
 		},
 		{
 			name: "invalid commitment level defaults to confirmed",
-			solanaConf: config.SolanaConf{
-				RpcUrl:          "https://docs-demo.solana-devnet.quiknode.pro/",
-				WsUrl:           "wss://docs-demo.solana-devnet.quiknode.pro/",
-				PrivateKey:      "5MaiiCavjCmn9Hs1o3eznqDEhRwxo7pXiAYez7keQUviUkauRiTMD8DrESdrNjN8zd9mTmVhRvBJeg5vhyvgrAhG",
+			solanaConf: SolanaConf{
+				RpcUrl:          testSolanaDevnetURL,
+				PrivateKey:      testSolanaFaucetKey,
 				CommitmentLevel: "invalid_level",
 				SkipPreflight:   false,
 				MaxRetries:      3,
@@ -105,7 +106,7 @@ func TestNewSolanaClient(t *testing.T) {
 				assert.NoError(t, err, "不应该返回错误")
 				assert.NotNil(t, client, "client 不应为 nil")
 				assert.Equal(t, tt.solanaConf.SkipPreflight, client.skipPreflight, "skipPreflight 应该正确设置")
-				assert.Equal(t, tt.solanaConf.MaxRetries, client.maxRetries, "maxRetries 应该正确设置")
+				assert.Equal(t, uint(tt.solanaConf.MaxRetries), client.maxRetries, "maxRetries 应该正确设置")
 
 				// 清理
 				_ = client.Stop()
@@ -221,7 +222,7 @@ func TestSolanaClient_SendTransaction_UnknownContract(t *testing.T) {
 	}
 	defer client.Stop()
 
-	_, _, err = client.CallContract(pb.MethodType_Invoke, "unknown_contract", "method", nil, 30, true)
+	_, _, err = client.CallContract(pb.MethodType_Invoke, "unknown_contract", "method", nil, 30, true, 0)
 	assert.Error(t, err, "使用未知合约配置名应该返回错误")
 	assert.Contains(t, err.Error(), "unknown contract config name", "错误信息应包含 'unknown contract config name'")
 }
@@ -250,18 +251,18 @@ func TestSolanaClient_CommitmentLevels(t *testing.T) {
 		expectedCommitment rpc.CommitmentType
 	}{
 		{
-			name:               "processed",
-			commitmentLevel:    "processed",
+			name:               processedStr,
+			commitmentLevel:    processedStr,
 			expectedCommitment: rpc.CommitmentProcessed,
 		},
 		{
-			name:               "confirmed",
-			commitmentLevel:    "confirmed",
+			name:               confirmedStr,
+			commitmentLevel:    confirmedStr,
 			expectedCommitment: rpc.CommitmentConfirmed,
 		},
 		{
-			name:               "finalized",
-			commitmentLevel:    "finalized",
+			name:               finalizedStr,
+			commitmentLevel:    finalizedStr,
 			expectedCommitment: rpc.CommitmentFinalized,
 		},
 		{
@@ -278,10 +279,9 @@ func TestSolanaClient_CommitmentLevels(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			solanaConf := config.SolanaConf{
-				RpcUrl:          "https://docs-demo.solana-devnet.quiknode.pro/",
-				WsUrl:           "wss://docs-demo.solana-devnet.quiknode.pro/",
-				PrivateKey:      "5MaiiCavjCmn9Hs1o3eznqDEhRwxo7pXiAYez7keQUviUkauRiTMD8DrESdrNjN8zd9mTmVhRvBJeg5vhyvgrAhG",
+			solanaConf := SolanaConf{
+				RpcUrl:          testSolanaDevnetURL,
+				PrivateKey:      testSolanaFaucetKey,
 				CommitmentLevel: tt.commitmentLevel,
 				SkipPreflight:   false,
 				MaxRetries:      3,
@@ -417,11 +417,11 @@ func TestSolanaClient_SubscribeContractEvent_EmptyContractAddr(t *testing.T) {
 	defer client.Stop()
 
 	// 测试空的合约地址
-	contractConf := config.ContractConf{
+	contractConf := ContractConf{
 		ContractAddr: "",
 	}
 
-	err = client.SubscribeContractEvent(contractConf, "testChain", "testContract", "solana", "notification")
+	err = client.SubscribeContractEvent(contractConf, "testChain", "testContract", "solana", 0, 0)
 	assert.Error(t, err, "空的合约地址应该返回错误")
 	assert.Contains(t, err.Error(), "empty", "错误信息应包含 'empty'")
 }
@@ -436,11 +436,11 @@ func TestSolanaClient_SubscribeContractEvent_InvalidContractAddr(t *testing.T) {
 	defer client.Stop()
 
 	// 测试无效的合约地址
-	contractConf := config.ContractConf{
+	contractConf := ContractConf{
 		ContractAddr: "invalid_contract_address",
 	}
 
-	err = client.SubscribeContractEvent(contractConf, "testChain", "testContract", "solana", "notification")
+	err = client.SubscribeContractEvent(contractConf, "testChain", "testContract", "solana", 0, 0)
 	assert.Error(t, err, "无效的合约地址应该返回错误")
 	assert.Contains(t, err.Error(), "invalid contract address", "错误信息应包含 'invalid contract address'")
 }
@@ -452,10 +452,9 @@ func TestSolanaClient_SendTransaction_QueryMethod(t *testing.T) {
 	}
 
 	solanaConf := getTestSolanaConf()
-	contractConfs := map[string]*config.ContractConf{
+	contractConfs := map[string]*ContractConf{
 		"test_contract": {
 			EnableSubscribe:   false,
-			ContractType:      "notification",
 			ContractAddr:      "11111111111111111111111111111111", // 系统程序地址
 			DeployBlockHeight: 0,
 		},
@@ -468,30 +467,27 @@ func TestSolanaClient_SendTransaction_QueryMethod(t *testing.T) {
 	defer client.Stop()
 
 	// 查询类型的交易应该使用 SimulateTransaction 来查询状态
-	_, _, err = client.CallContract(pb.MethodType_Query, "test_contract", "method", nil, 30, false)
+	_, _, err = client.CallContract(pb.MethodType_Query, "test_contract", "method", nil, 30, false, 0)
 	// 查询类型可能会因为模拟交易失败而返回错误，这是预期的
 	t.Logf("CallContract 查询类型返回: err=%v", err)
 }
 
 // TestSolanaClient_ContextCancellation 测试上下文取消
 func TestSolanaClient_ContextCancellation(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
-
 	solanaConf := getTestSolanaConf()
-	client, err := NewSolanaClient(ctx, solanaConf, nil, nil)
+	client, err := NewSolanaClient(context.Background(), solanaConf, nil, nil)
 	if err != nil {
 		t.Skipf("无法创建 Solana 客户端: %v", err)
 	}
 
-	// 取消上下文
-	cancel()
-
-	// 在上下文取消后，客户端的操作应该返回上下文错误
-	_, _, err = client.GetTxByTxId("1111111111111111111111111111111111111111111111111111111111111111")
-	assert.Error(t, err, "上下文取消后操作应该返回错误")
-	assert.Contains(t, err.Error(), "context", "错误应该与上下文相关")
-
+	// 客户端内部 ctx 从 Background 派生（踩坑 deeb1e03：外部请求 ctx 不影响客户端生命周期），
+	// 通过 Stop() 取消内部 context 验证取消语义
 	_ = client.Stop()
+
+	// 客户端停止后，操作应该立即返回上下文错误，不再发起网络请求
+	_, _, err = client.GetTxByTxId("1111111111111111111111111111111111111111111111111111111111111111")
+	assert.Error(t, err, "客户端停止后操作应该返回错误")
+	assert.Contains(t, err.Error(), "context", "错误应该与上下文相关")
 }
 
 // TestSolanaClient_RequestAirdrop 测试在 Devnet 上请求空投
