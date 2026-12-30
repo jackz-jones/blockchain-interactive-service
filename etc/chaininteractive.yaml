@@ -4,7 +4,7 @@ ListenOn: 0.0.0.0:8085
 # 当前服务请求超时时间是 30s
 Timeout: 30000
 
-# 环境：dev、test、pre、prod
+# 环境：dev、test、rt、pre、pro
 Mode: dev
 
 Log:
@@ -39,13 +39,11 @@ Telemetry:
 # 监控，默认都是开启，主要调整端口和监控访问路由
 DevServer:
   # 监控指标和健康检查的总开关，不配置是默认开启
-  Enable: true
+  Enabled: true
   # 监控指标和健康检查的端口
   Port: 6061
   # 健康检查路由，不配置是默认 /healthz
   HealthPath: "/healthz"
-  # 健康检查返回，不配置默认是 OK
-  HealthResponse: "OK"
   # 监控指标路由，不配置是默认 /metrics
   MetricsPath: "/metrics"
 

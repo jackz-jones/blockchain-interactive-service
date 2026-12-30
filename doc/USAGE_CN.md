@@ -661,10 +661,9 @@ Telemetry:
 
 ```yaml
 DevServer:
-  Enable: true
+  Enabled: true
   Port: 6061
   HealthPath: "/healthz"
-  HealthResponse: "OK"
   MetricsPath: "/metrics"
 ```
 
